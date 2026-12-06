@@ -1,30 +1,67 @@
+server:
+  port: 8079
+
 spring:
   application:
     name: api-gateway-service
 
-server:
-  port: 8079
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8082/realms/dating
 
   cloud:
     gateway:
       server:
         webflux:
           routes:
-            - id: user-service
+            # USER SERVICE — бизнес-API
+            - id: user-service-api
               uri: http://localhost:8080
               predicates:
                 - Path=/api/v1/user/**
 
-            - id: match-service
+            # USER SERVICE — OpenAPI документация
+            - id: user-service-docs
+              uri: http://localhost:8080
+              predicates:
+                - Path=/user-service/api-docs
+              filters:
+                - StripPrefix=1
+
+            # MATCH SERVICE — бизнес-API матчей
+            - id: match-service-api
               uri: http://localhost:8081
               predicates:
-                -Path=/api/v1/match/**,/api/v1/swipe/**
+                - Path=/api/v1/match/**
+
+            # MATCH SERVICE — бизнес-API свайпов
+            - id: swipe-service-api
+              uri: http://localhost:8081
+              predicates:
+                - Path=/api/v1/swipe/**
+
+            # MATCH SERVICE — OpenAPI документация
+            - id: match-service-docs
+              uri: http://localhost:8081
+              predicates:
+                - Path=/match-service/api-docs
+              filters:
+                - StripPrefix=1
 
 springdoc:
   api-docs:
     path: /api-docs
   swagger-ui:
     path: /swagger-ui.html
+    urls:
+      - name: User Service
+        url: /user-service/api-docs
+
+      - name: Match Service
+        url: /match-service/api-docs
+    urls-primary-name: User Service
 
 logging:
   level:
